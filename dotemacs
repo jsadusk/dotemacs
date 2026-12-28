@@ -405,12 +405,12 @@
     :config
     (keymap-unset agent-shell-mode-map "C-<tab>")
     (setq agent-shell-show-session-id t)
-    (setq )
     (setq agent-shell-session-selection-columns
       '(directory title date session-id))
     )
 (use-package agent-shell-tramp
-    :ensure (agent-shell-tramp :type git :host github :repo "junyi-hou/agent-shell-tramp")
+    :ensure (agent-shell-tramp :type git :host github :repo "jsadusk/agent-shell-tramp")
+    :after agent-shell
     :config
     (agent-shell-tramp-mode 1)
     )
@@ -529,11 +529,11 @@
   :bind ("C-M-SPC" . er/expand-region))
 (use-package protobuf-mode)
 
-(use-package tramp-hlo
-    :ensure (tramp-hlo :type git :host github :repo "WJCFerguson/tramp-hlo" :protocol ssh :branch "fix-for-proj-dired")
-    :config
-    (tramp-hlo-setup)
-    )
+;(use-package tramp-hlo
+;    :ensure (tramp-hlo :type git :host github :repo "WJCFerguson/tramp-hlo" :protocol ssh :branch "fix-for-proj-dired")
+;    :config
+;    (tramp-hlo-setup)
+;    )
 
 (use-package mcp-server
     :ensure (mcp-server :type git :host github :repo "rhblind/emacs-mcp-server" :protocol ssh :files ("*.el" "tools/*.el" "mcp-wrapper.py" "mcp-wrapper.sh"))
@@ -596,7 +596,32 @@
          :request "launch"
          :cwd default-directory
          :console "internalConsole"
-         :justMyCode t))
+      :justMyCode t))
+   (add-to-list 'dape-configs
+               `(codelldb-rust
+                 modes (rust-mode rust-ts-mode)
+                 command "~/.emacs.d/adapters/extension/adapter/codelldb" ; Update this path
+                 command-args ("--port" :autoport)
+                 port :autoport
+                 :type "lldb"
+                 :request "launch"
+                 :cargo (lambda () (list :args (list "build")))
+                 :program (lambda ()
+                            (let ((crate-name (file-name-nondirectory (directory-file-name (vc-root-dir)))))
+                              (expand-file-name (format "target/debug/%s" crate-name) (vc-root-dir))))
+                 :cwd dape-cwd
+;; CRITICAL FIX: Forces CodeLLDB to format its schema parser for Rust variables
+                 :sourceLanguages ["rust"]
+
+                 ;; :initCommands 
+                 ;; (lambda ()
+                 ;;   (let* ((sys-root (shell-command-to-string "rustc --print sysroot"))
+                 ;;          (clean-root (replace-regexp-in-string "\n\\'" "" sys-root))
+                 ;;          (script-path (expand-file-name "lib/rustlib/etc/lldb_lookup.py" clean-root)))
+                 ;;     (vector 
+                 ;;      (format "command script import \"%s\"" script-path)
+                 ;;      "type synthetic add -l lldb_lookup.type_synthetic_lookup -x \"^alloc::vec::Vec<.+>$\""))))
+                 ))
   )
 
 (use-package bazel
@@ -728,12 +753,6 @@
 ;;     :after xwwp
 ;;     )
 
-(use-package elysium
-  :custom
-  ;; Below are the default values
-  (elysium-window-size 0.33) ; The elysium buffer will be 1/3 your screen
-  (elysium-window-style 'vertical)) ; Can be customized to horizontal
-
 (use-package gptel
     :diminish gptel
     :config
@@ -763,12 +782,6 @@
   :hook
   (prog-mode . smerge-mode))
 
-(use-package aidermacs
-    :ensure (:host github :repo "MatthewZMD/aidermacs" :files ("*.el"))
-    :config
-    (setq aidermacs-default-model "ollama_chat/codestral")
-    (global-set-key (kbd "C-c a") 'aidermacs-transient-menu)
-    )
 
 (use-package visual-replace
     :ensure (visual-replace :type git :host github :repo "szermatt/visual-replace")
@@ -788,6 +801,10 @@
     :config
     (atomic-chrome-start-server)
     )
+
+(use-package terraform-mode
+  :custom (terraform-indent-level 2)
+  )
 
 
 (require 'smart-split)
@@ -838,6 +855,12 @@
     (add-hook 'python-ts-mode-hook
      '(lambda()
        (setq python-indent-offset 4)))
+    ;; python-mode.el adds py-fast-complete to the *global* capf list,
+    ;; which leaks into agent-shell and other buffers.  Make it local.
+    (add-hook 'python-mode-hook
+     (lambda ()
+       (remove-hook 'completion-at-point-functions #'py-fast-complete)
+       (add-hook 'completion-at-point-functions #'py-fast-complete nil t)))
   )
 
 
@@ -851,6 +874,7 @@
 
 (use-package cnc-mode
     :ensure (cnc-mode :type git :host github :repo "matthijsk/cnc-mode"))
+
 
 ;(setq rust-format-on-save t)
 
