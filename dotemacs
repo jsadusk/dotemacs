@@ -34,7 +34,7 @@
   (delete "LC_CTYPE=''" tramp-remote-process-environment)
   (add-to-list 'tramp-remote-process-environment "LC_CTYPE=en_US.UTF-8")
   (add-to-list 'tramp-remote-process-environment "LC_CTYPE=C")
-  (setq vc-handled-backends '())
+  (setq vc-handled-backends '(Git))
   (setq remote-file-name-inhibit-locks t)
   (setq vc-follow-symlinks t)
   (setq enable-remote-dir-locals t)
@@ -127,7 +127,23 @@
            "|"
            "DONE" "NOTDOING" "DELEGATED"))
         )
-  )
+  (setq org-capture-templates
+        '(
+          ("n" "Note" entry (file+headline "~/org/inbox.org" "Notes")
+           "* %?\n  %U\n  %a")
+          ("t" "Task" entry (file+headline "~/org/inbox.org" "Tasks")
+           "* TODO %?\n  %U\n  %a")
+          )
+        )
+  (defun org-up ()
+    (interactive)
+    (async-shell-command "rsync -r ~/org/* joe@sadusk.com:/data/org/")
+    )
+  (defun org-down ()
+    (interactive)
+    (async-shell-command "rsync -r joe@sadusk.com:/data/org/* ~/org/")
+    )
+)
 (use-package dockerfile-mode)
 (use-package org-roam
     :init
